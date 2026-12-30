@@ -15,8 +15,8 @@ fi
 if [ -z "${INGEST_TOKEN:-}" ]; then
   INGEST_TOKEN="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 fi
-if [ "${#INGEST_TOKEN}" -lt 10 ]; then
-  echo "IngestToken must be at least 10 characters" >&2
+if [ "${#INGEST_TOKEN}" -lt 32 ]; then
+  echo "IngestToken must be at least 32 random characters (openssl rand -hex 32)" >&2
   exit 1
 fi
 export INGEST_TOKEN
