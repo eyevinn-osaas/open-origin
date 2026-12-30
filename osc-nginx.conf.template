@@ -1,0 +1,41 @@
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log stderr warn;
+events { worker_connections 4096; }
+
+http {
+    access_log off;
+    client_body_temp_path /tmp/nginx-body;
+    proxy_temp_path /tmp/nginx-proxy;
+    fastcgi_temp_path /tmp/nginx-fastcgi;
+    uwsgi_temp_path /tmp/nginx-uwsgi;
+    scgi_temp_path /tmp/nginx-scgi;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $http_host;
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+    proxy_send_timeout 1h;
+
+    server {
+        listen __PORT__;
+
+        # Delivery: players and CDNs.
+        location = /channels { proxy_pass http://127.0.0.1:18081; }
+        location /channels/  { proxy_pass http://127.0.0.1:18081; }
+
+        # CMAF-Ingest, authenticated by open-origin itself.
+        location /ingest/ {
+            client_max_body_size 0;
+            proxy_request_buffering off;
+            proxy_pass http://127.0.0.1:18082;
+        }
+
+        # Operator console and control API.
+        location / {
+            client_max_body_size 4m;
+            proxy_pass http://127.0.0.1:18080;
+        }
+    }
+}

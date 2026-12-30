@@ -1,0 +1,18 @@
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+RUN apk add --no-cache git
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /out/open-origin ./cmd/open-origin
+
+FROM alpine:3.22
+RUN apk add --no-cache bash ca-certificates nginx su-exec && adduser -D -u 10001 origin
+COPY --chmod=755 --from=build /out/open-origin /usr/local/bin/open-origin
+COPY osc-nginx.conf.template /etc/open-origin/nginx.conf.template
+COPY osc-config.cue /etc/open-origin/config.default.cue
+COPY --chmod=755 osc-entrypoint.sh /usr/local/bin/osc-entrypoint.sh
+ENV PORT=8080
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/osc-entrypoint.sh"]
+CMD ["open-origin", "serve", "-config", "/data/config.cue", "-control-addr", "127.0.0.1:18080", "-public-addr", "127.0.0.1:18081"]
